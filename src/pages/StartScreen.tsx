@@ -29,6 +29,10 @@ export function StartScreen() {
           </Link>
         ))}
       </nav>
+
+      <p className="start__obs">
+        Overlay do OBS (bez hasła): <Link to="/stream">otwórz nakładkę</Link>
+      </p>
     </div>
   )
 }

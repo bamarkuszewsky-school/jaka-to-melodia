@@ -53,14 +53,8 @@ export default function App() {
               </RequireRole>
             }
           />
-          <Route
-            path="/stream"
-            element={
-              <RequireRole allow={['tech']}>
-                <StreamPage />
-              </RequireRole>
-            }
-          />
+          {/* Nakładka do OBS: bez hasła, tylko wyświetla (reguły bazy pozwalają ją czytać każdemu). */}
+          <Route path="/stream" element={<StreamPage />} />
           <Route
             path="/muzyk"
             element={

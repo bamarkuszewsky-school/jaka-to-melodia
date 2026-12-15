@@ -6,7 +6,7 @@ Stos: **TypeScript + React + Vite**, stan gry na żywo w **Firebase Realtime Dat
 
 ## Co już działa (wersja 0.11)
 
-- Ekran startowy z wyborem roli: **Zawodnik, Host, Tech Support, Tablica**.
+- Ekran startowy z wyborem roli: **Zawodnik, Host, Realizator, Tablica, Muzyk, Koordynator** (+ nakładka OBS bez hasła).
 - Logowanie hasłem — każda rola ma własne konto w Firebase.
 - Wybór stanowiska (1–3) na iPadzie zawodnika, zapamiętywany na urządzeniu.
 - **Test przycisków:** zawodnik wciska przycisk, host widzi kolejność i różnicę w milisekundach, tablica podświetla pierwsze stanowisko, nakładka do OBS pokazuje „Zgłasza się”.
@@ -175,10 +175,20 @@ Przydatne komendy:
 | Host | `#/host` | MacBook |
 | Zawodnik | `#/zawodnik` | iPady na stanowiskach |
 | Tablica | `#/tablica` | tablica z Androidem |
-| Tech Support | `#/tech` | laptop z OBS |
+| Realizator (konto `techsupport@`) | `#/tech` | laptop z OBS: transmisja, overlay, komunikaty |
 | Muzyk | `#/muzyk` | tablet przy pianinie (runda 3) |
 | Koordynator | `#/koordynator` | tablica multimedialna za sceną |
-| Nakładka OBS | `#/stream` | źródło przeglądarki w OBS / vMix, 1920×1080 |
+| Nakładka OBS (bez hasła) | `#/stream` | źródło przeglądarki w OBS / vMix, 1920×1080 |
+
+## Realizator i transmisja (v0.12)
+
+- **Nakładka `#/stream` nie wymaga hasła** — tylko wyświetla. Reguły bazy pozwalają czytać bez logowania `/gra`, `/pokaz`, `/test` i `/live` (stan i overlay); baza utworów, edycje i komunikaty dalej są tylko dla ról.
+- **Realizator** (dawny Tech Support, to samo konto i hasło) w `#/tech`:
+  - **Transmisja:** „Wchodzimy na live” (odliczanie 5 / 10 / 30 s) → „Na żywo” → „Schodzimy na chwilę” (przerwa) → „Wracamy na live” → „Koniec live”. Prowadzący i koordynator widzą pasek stanu i odliczanie na cały ekran.
+  - **Gotowość prowadzącego:** host klika „Zgłaszam gotowość”, realizator i koordynator to widzą; po wejściu na żywo gotowość się zeruje.
+  - **Overlay:** podpis (lower third), przewijany pasek informacji, znaczek „NA ŻYWO” w rogu i plansza „Zaraz wracamy” (logo, nazwa teleturnieju, etap, opcjonalny zegar powrotu). W przerwie plansza włącza się sama. Wygląd rund się nie zmienia.
+  - **Podgląd overlayu** na żywo w panelu (`#/stream?podglad=1`).
+- **Komunikaty do prowadzącego:** realizator i koordynator (zakładka „Komunikaty”) wysyłają gotowe albo własne teksty. Host widzi nadawcę i klika „OK”; nadawca widzi „przeczytane”. Na live nic z tego nie trafia.
 
 ## Ważne zasady
 
@@ -194,7 +204,8 @@ src/
   lib/game/   Zasady i stan gry: punktacja, pytania, akcje hosta i zawodnika, odtwarzacz
   lib/library/ Baza utworów: skan folderu, losowanie, CSV, ranking
   components/ Rama widoków, ochrona tras, panele (host/, board/ — rundy 1–2)
-  pages/      Ekran startowy, logowanie i pięć widoków
+  components/live/ Pasek transmisji, komunikaty, dodatki overlayu
+  pages/      Ekran startowy, logowanie i widoki ról
 przyklad/pytania.json Stary format edycji (v0.7, już nieużywany w panelu)
 database.rules.json   Reguły dostępu do bazy (wklejane w konsoli Firebase)
 .github/workflows/    Automatyczna publikacja na GitHub Pages

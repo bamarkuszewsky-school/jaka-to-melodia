@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { LadderBoard } from '../components/board/LadderBoard'
 import { LadderPanel } from '../components/host/LadderPanel'
+import { LiveStatus } from '../components/live/LiveStatus'
+import { MessagePanel } from '../components/live/MessagePanel'
 import { RankingView } from '../components/RankingView'
 import { Shell } from '../components/Shell'
 import { editionSteps, stageStatus } from '../lib/game/progress'
@@ -21,9 +23,9 @@ import { PRESENCE_LABELS, usePresence, usePresenceList, type PresenceKey } from 
 import { useFullscreen, useWakeLock } from '../lib/screen'
 import { labelForKey, useStationNames, type StationNames } from '../lib/stations'
 
-type View = 'panel' | 'drabinka' | 'edycja' | 'ranking'
+type View = 'panel' | 'drabinka' | 'edycja' | 'ranking' | 'komunikaty'
 
-const VIEW_LABEL: Record<View, string> = { panel: 'Panel', drabinka: 'Drabinka', edycja: 'Ułóż drabinkę', ranking: 'Ranking' }
+const VIEW_LABEL: Record<View, string> = { panel: 'Panel', drabinka: 'Drabinka', edycja: 'Ułóż drabinkę', ranking: 'Ranking', komunikaty: 'Komunikaty' }
 
 /** Ile utworów każdej rundy zużywa jedna edycja. */
 const PER_EDITION: Record<string, number> = {
@@ -73,12 +75,17 @@ export function CoordinatorPage() {
   return (
     <Shell title="Koordynator" subtitle="Za sceną" hideBarInFullscreen>
       <div className="coord-page">
+        <LiveStatus rola="koordynator" />
         <div className="coord-view">
           {view === 'drabinka' && pokaz?.drabinka ? (
             <LadderBoard view={pokaz.drabinka} variant="board" reserveTop={reserveTop} reserveBottom={reserveBottom} />
           ) : view === 'edycja' ? (
             <div className="coord-edit grid">
               <LadderPanel seasons={seasons} seasonId={seasonId} editions={editions} currentId={pokaz?.biezaca} pokaz={pokaz} />
+            </div>
+          ) : view === 'komunikaty' ? (
+            <div className="coord-edit grid">
+              <MessagePanel od="koordynator" />
             </div>
           ) : view === 'ranking' ? (
             <div className="coord-ranking">
@@ -89,7 +96,7 @@ export function CoordinatorPage() {
           )}
         </div>
         <nav className="coord-tabs" aria-label="Widok koordynatora">
-          {(['panel', 'drabinka', 'edycja', 'ranking'] as View[]).map((v) => (
+          {(['panel', 'drabinka', 'edycja', 'ranking', 'komunikaty'] as View[]).map((v) => (
             <button
               key={v}
               type="button"

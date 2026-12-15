@@ -28,8 +28,8 @@ export const ROLES: readonly Role[] = [
   },
   {
     id: 'tech',
-    label: 'Tech Support',
-    description: 'Ekipa od live (OBS / vMix)',
+    label: 'Realizator',
+    description: 'Transmisja, overlay i komunikaty (OBS / vMix)',
     email: 'techsupport@cyfroweszkoly.pl',
     path: '/tech',
   },

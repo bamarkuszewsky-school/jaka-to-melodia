@@ -22,8 +22,8 @@ export type PresenceKey =
 export const PRESENCE_LABELS: Record<PresenceKey, string> = {
   host: 'Host',
   tablica: 'Tablica',
-  tech: 'Tech Support',
-  stream: 'Widok /stream',
+  tech: 'Realizator',
+  stream: 'Overlay OBS',
   muzyk: 'Muzyk',
   koordynator: 'Koordynator',
   stanowisko1: 'Stanowisko 1',
@@ -64,7 +64,9 @@ export function usePresence(key: PresenceKey | null): void {
       const at = Number(snap.val())
       if (!at || at < since + offset) return
       remove(myRef).catch(() => {})
-      signOut(auth).catch(() => {})
+      // Overlay OBS działa bez logowania — „wylogowanie” go po prostu przeładowuje.
+      if (!auth.currentUser) location.reload()
+      else signOut(auth).catch(() => {})
     })
     return () => {
       unsub()

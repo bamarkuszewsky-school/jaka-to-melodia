@@ -7,10 +7,14 @@
       "$klucz": {
         ".write": "auth != null && ((((auth.token.email === 'host@cyfroweszkoly.pl' && $klucz === 'host') || (auth.token.email === 'tablica@cyfroweszkoly.pl' && $klucz === 'tablica') || (auth.token.email === 'techsupport@cyfroweszkoly.pl' && ($klucz === 'tech' || $klucz === 'stream')) || (auth.token.email === 'muzyk@cyfroweszkoly.pl' && $klucz === 'muzyk') || (auth.token.email === 'koordynator@cyfroweszkoly.pl' && $klucz === 'koordynator') || (auth.token.email === 'zawodnik@cyfroweszkoly.pl' && ($klucz === 'stanowisko1' || $klucz === 'stanowisko2' || $klucz === 'stanowisko3')))) || (auth.token.email === 'host@cyfroweszkoly.pl' && !newData.exists()))",
         ".validate": "!newData.exists() || (newData.child('k').isNumber() && newData.child('k').val() >= 2)"
+      },
+      "stream": {
+        ".write": true,
+        ".validate": "!newData.exists() || (newData.child('k').isNumber() && newData.child('k').val() >= 2)"
       }
     },
     "test": {
-      ".read": "auth != null",
+      ".read": true,
       ".write": "auth != null && auth.token.email === 'host@cyfroweszkoly.pl'",
       "zgloszenia": {
         "$stanowisko": {
@@ -20,7 +24,7 @@
       }
     },
     "gra": {
-      ".read": "auth != null",
+      ".read": true,
       ".write": "auth != null && auth.token.email === 'host@cyfroweszkoly.pl'",
       "stanowiska": {
         "$numer": {
@@ -121,10 +125,13 @@
     },
     "wyloguj": {
       ".read": "auth != null",
-      ".write": "auth != null && auth.token.email === 'host@cyfroweszkoly.pl'"
+      ".write": "auth != null && auth.token.email === 'host@cyfroweszkoly.pl'",
+      "stream": {
+        ".read": true
+      }
     },
     "pokaz": {
-      ".read": "auth != null",
+      ".read": true,
       ".write": "auth != null && auth.token.email === 'host@cyfroweszkoly.pl'",
       "drabinka": {
         ".write": "auth != null && (auth.token.email === 'host@cyfroweszkoly.pl' || auth.token.email === 'koordynator@cyfroweszkoly.pl')"
@@ -146,6 +153,48 @@
       },
       "plansza": {
         ".write": "auth != null && (auth.token.email === 'host@cyfroweszkoly.pl' || (auth.token.email === 'koordynator@cyfroweszkoly.pl' && newData.exists() && newData.child('tryb').isString() && newData.child('tryb').val().beginsWith('sezon')))"
+      }
+    },
+    "live": {
+      "stan": {
+        ".read": true,
+        ".write": "auth != null && auth.token.email === 'techsupport@cyfroweszkoly.pl'",
+        ".validate": "!newData.exists() || (newData.hasChildren(['tryb', 'od']) && newData.child('od').val() === now && (newData.child('tryb').val() === 'poza' || newData.child('tryb').val() === 'odliczanie' || newData.child('tryb').val() === 'na-zywo' || newData.child('tryb').val() === 'przerwa'))"
+      },
+      "overlay": {
+        ".read": true,
+        ".write": "auth != null && auth.token.email === 'techsupport@cyfroweszkoly.pl'"
+      },
+      "gotowosc": {
+        ".read": true,
+        "host": {
+          ".write": "auth != null && auth.token.email === 'host@cyfroweszkoly.pl'",
+          ".validate": "newData.isNumber() && newData.val() === now"
+        }
+      },
+      "komunikaty": {
+        ".read": "auth != null && (auth.token.email === 'host@cyfroweszkoly.pl' || auth.token.email === 'techsupport@cyfroweszkoly.pl' || auth.token.email === 'koordynator@cyfroweszkoly.pl')",
+        ".write": "auth != null && auth.token.email === 'techsupport@cyfroweszkoly.pl' && !newData.exists()",
+        "$id": {
+          ".write": "auth != null && ((auth.token.email === 'techsupport@cyfroweszkoly.pl' && (!newData.exists() || newData.child('od').val() === 'realizator')) || (auth.token.email === 'koordynator@cyfroweszkoly.pl' && (!newData.exists() || newData.child('od').val() === 'koordynator')))",
+          ".validate": "newData.hasChildren(['od', 'tekst', 'czas']) && ((!data.exists() && newData.child('czas').val() === now) || (data.exists() && newData.child('czas').val() === data.child('czas').val() && newData.child('od').val() === data.child('od').val() && newData.child('tekst').val() === data.child('tekst').val()))",
+          "od": {
+            ".validate": "newData.val() === 'realizator' || newData.val() === 'koordynator'"
+          },
+          "tekst": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 140"
+          },
+          "czas": {
+            ".validate": "newData.isNumber()"
+          },
+          "odczytane": {
+            ".write": "auth != null && auth.token.email === 'host@cyfroweszkoly.pl'",
+            ".validate": "newData.isNumber() && newData.val() === now"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
       }
     }
   }

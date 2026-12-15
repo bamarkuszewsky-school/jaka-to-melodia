@@ -1,10 +1,12 @@
 import { useEffect } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { BreakScreen, LiveBadge, LowerThird, Ticker } from '../components/live/StreamLive'
+import { useLiveOverlay, useLiveStan } from '../lib/live'
 import { IntroOverlay } from '../components/intro/IntroOverlay'
 import { RoundIntroOverlay } from '../components/intro/RoundIntro'
 import { RankingView } from '../components/RankingView'
 import { LadderBoard } from '../components/board/LadderBoard'
-import { formatDate } from '../lib/library/db'
-import { usePokaz } from '../lib/library/db'
+import { etapLine, formatDate, usePokaz } from '../lib/library/db'
 import { useBuzzes } from '../lib/buzzTest'
 import { useGame, useServerNow } from '../lib/game/state'
 import type { Round4State } from '../lib/game/types'
@@ -16,12 +18,16 @@ import { guessedCount } from '../lib/game/rules4'
 import { labelForKey, stationLabel, useStationNames } from '../lib/stations'
 
 /**
- * Nakładka do OBS / vMix: przezroczyste tło 1920×1080.
+ * Nakładka do OBS / vMix: przezroczyste tło 1920×1080, bez logowania (tylko wyświetla).
  * W grze: kto pierwszy wcisnął guzik i wynik po odsłonięciu. Poza grą: test przycisków.
- * TODO: pełna animacja i wygląd nakładki.
+ * Dodatki realizatora (/live/overlay): znaczek, podpis, pasek i plansza „Zaraz wracamy”.
+ * `#/stream?podglad=1` — podgląd w panelu realizatora (nie zgłasza obecności OBS).
  */
 export function StreamPage() {
-  usePresence('stream')
+  const [params] = useSearchParams()
+  usePresence(params.get('podglad') ? null : 'stream')
+  const overlay = useLiveOverlay() ?? {}
+  const liveStan = useLiveStan()
   const buzzes = useBuzzes()
   const names = useStationNames()
   const game = useGame()
@@ -122,6 +128,11 @@ export function StreamPage() {
   // Po finale host może odsłonić wszystkie 7 tytułów.
   const finalReveal = game.runda === 4 && r4?.faza === 'koniec' && r4.odslon ? r4 : null
 
+  const lowerOn = Boolean(lower) && !pokaz?.stream && !pokaz?.drabinkaStream && !finalLive && !finalReveal
+  // Przerwa: plansza na cały ekran zamiast obrazu ze sceny (stan live albo ręcznie z panelu realizatora).
+  const breakOn = liveStan?.tryb === 'przerwa' || Boolean(overlay.przerwa?.widoczna)
+  const tickerOn = Boolean(overlay.pasek?.widoczny && overlay.pasek.tekst?.trim())
+
   return (
     <div className="stream">
       <IntroOverlay czolowka={game.czolowka} />
@@ -147,12 +158,18 @@ export function StreamPage() {
           <FinalReveal utwory={finalReveal.utwory} variant="stream" />
         </div>
       )}
-      {lower && !pokaz?.stream && !pokaz?.drabinkaStream && !finalLive && !finalReveal && (
-        <div className="stream__lower" key={lower.key}>
-          <span className="stream__lower-label">{lower.label}</span>
-          <span className="stream__lower-value">{lower.value}</span>
-        </div>
-      )}
+      <div className={`stream__bottom ${tickerOn ? 'has-ticker' : ''}`}>
+        {lowerOn && lower && (
+          <div className="stream__lower" key={lower.key}>
+            <span className="stream__lower-label">{lower.label}</span>
+            <span className="stream__lower-value">{lower.value}</span>
+          </div>
+        )}
+        {overlay.podpis?.widoczny && <LowerThird gora={overlay.podpis.gora} dol={overlay.podpis.dol} />}
+      </div>
+      {overlay.znaczek?.widoczny && !breakOn && <LiveBadge tekst={overlay.znaczek.tekst} />}
+      {breakOn && <BreakScreen przerwa={overlay.przerwa ?? {}} etap={etapLine(pokaz?.etap)} />}
+      {tickerOn && <Ticker tekst={overlay.pasek?.tekst ?? ''} />}
     </div>
   )
 }

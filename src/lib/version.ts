@@ -53,17 +53,19 @@ export function useAutoUpdate(enabled: boolean): { updateReady: boolean; latest:
   const [running, setRunning] = useState<boolean | null>(null)
   const updateReady = Boolean(latest && latest !== BUILD_ID)
 
-  useEffect(() => {
-    if (!user) return
-    return onValue(
-      ref(db, 'gra/runda'),
-      (snap) => setRunning(snap.val() !== null),
-      () => setRunning(null),
-    )
-  }, [user])
+  // /gra jest do odczytu także bez logowania (overlay OBS), więc nakładka też czeka na koniec gry.
+  useEffect(
+    () =>
+      onValue(
+        ref(db, 'gra/runda'),
+        (snap) => setRunning(snap.val() !== null),
+        () => setRunning(null),
+      ),
+    [],
+  )
 
   useEffect(() => {
-    if (enabled && updateReady && latest && (running === false || !user)) reloadTo(latest)
+    if (enabled && updateReady && latest && (running === false || (running === null && !user))) reloadTo(latest)
   }, [enabled, updateReady, running, user, latest])
 
   return { updateReady, latest }

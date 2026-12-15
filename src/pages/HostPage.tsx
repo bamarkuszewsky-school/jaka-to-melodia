@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BuzzOrder } from '../components/BuzzOrder'
 import { DevicesCard } from '../components/host/DevicesCard'
+import { LiveStatus } from '../components/live/LiveStatus'
 import { EditionCard } from '../components/host/EditionCard'
 import { IntroCard } from '../components/host/IntroCard'
 import { LadderPanel } from '../components/host/LadderPanel'
@@ -137,6 +138,7 @@ export function HostPage() {
 
   return (
     <Shell title="Host" subtitle="Panel prowadzącego">
+      <LiveStatus rola="host" />
       <nav className="host-tabs">
         <button type="button" className={`host-tab ${tab === 'gra' ? 'is-active' : ''}`} onClick={() => setTab('gra')}>
           Gra
