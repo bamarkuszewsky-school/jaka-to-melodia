@@ -6443,3 +6443,9 @@ textarea.field__input {
     animation: none;
   }
 }
+
+/* Otwarty utwór, który po zmianie przestał pasować do filtra */
+.song-row__kept {
+  margin: 0;
+  padding: 0 14px 8px;
+}

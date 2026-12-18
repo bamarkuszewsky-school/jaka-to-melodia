@@ -12,8 +12,6 @@ import {
   LIB_ROUNDS,
   MISSING_LABEL,
   missingFor,
-  needsRefren,
-  needsStart,
   parseSeconds,
   replaceFromCsv,
   type CsvReplace,
@@ -24,6 +22,7 @@ import {
   type SongRecord,
   type Songs,
 } from '../../lib/library/library'
+import { matchesFilter, NO_ROUND3, SONG_FILTERS, visibleSongs, type SongFilter } from '../../lib/library/songList'
 
 interface Props {
   songs: Songs | undefined
@@ -34,41 +33,11 @@ interface Props {
 }
 
 type Tab = LibRound | 'edycje'
-type Filter = 'wszystkie' | 'braki' | 'brak-start' | 'brak-refren' | 'gotowe' | 'zagrane'
-
-const FILTERS: Record<Filter, string> = {
-  wszystkie: 'Wszystkie',
-  braki: 'Do uzupełnienia',
-  'brak-start': 'Do uzupełnienia: początek',
-  'brak-refren': 'Do uzupełnienia: refren',
-  gotowe: 'Gotowe do losowania',
-  zagrane: 'Zagrane',
-}
-
-/** Niezagrane utwory bez ustawionego startu / refrenu — w rundzie 3 tych pól nie ma. */
-const NO_ROUND3: Filter[] = ['brak-start', 'brak-refren']
-
-function matches(filter: Filter, s: SongRecord): boolean {
-  switch (filter) {
-    case 'braki':
-      return missingFor(s).length > 0 && !isPlayed(s)
-    case 'brak-start':
-      return needsStart(s) && !isPlayed(s)
-    case 'brak-refren':
-      return needsRefren(s) && !isPlayed(s)
-    case 'gotowe':
-      return missingFor(s).length === 0 && !isPlayed(s)
-    case 'zagrane':
-      return isPlayed(s)
-    default:
-      return true
-  }
-}
 
 /** Zakładka „Baza utworów”: start, refren, hasła, anegdoty, historia i edycje. */
 export function SongDatabase({ songs, editions, currentId, scan, urlFor }: Props) {
   const [tab, setTab] = useState<Tab>('1')
-  const [filter, setFilter] = useState<Filter>('wszystkie')
+  const [filter, setFilter] = useState<SongFilter>('wszystkie')
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState<string | null>(null)
   const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null)
@@ -84,13 +53,7 @@ export function SongDatabase({ songs, editions, currentId, scan, urlFor }: Props
   const all = Object.entries(songs)
   const q = query.trim().toLowerCase()
   const inTab = tab === 'edycje' ? [] : all.filter(([, s]) => s.runda === tab)
-  const list =
-    tab === 'edycje'
-      ? []
-      : inTab
-          .filter(([, s]) => !q || `${s.tytul} ${s.wykonawca} ${s.haslo ?? ''}`.toLowerCase().includes(q))
-          .filter(([, s]) => matches(filter, s))
-          .sort(([, a], [, b]) => a.wykonawca.localeCompare(b.wykonawca, 'pl') || a.tytul.localeCompare(b.tytul, 'pl'))
+  const list = tab === 'edycje' ? [] : visibleSongs(songs, tab, filter, query, open)
 
   const download = () => {
     const blob = new Blob(['﻿' + exportCsv(songs)], { type: 'text/csv;charset=utf-8' })
@@ -231,19 +194,19 @@ export function SongDatabase({ songs, editions, currentId, scan, urlFor }: Props
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
-            <select className="field__input" value={filter} onChange={(e) => setFilter(e.target.value as Filter)}>
-              {(Object.keys(FILTERS) as Filter[])
+            <select className="field__input" value={filter} onChange={(e) => setFilter(e.target.value as SongFilter)}>
+              {(Object.keys(SONG_FILTERS) as SongFilter[])
                 .filter((f) => !(tab === '3' && NO_ROUND3.includes(f)) || f === filter)
                 .map((f) => (
                   <option key={f} value={f}>
-                    {FILTERS[f]} ({inTab.filter(([, s]) => matches(f, s)).length})
+                    {SONG_FILTERS[f]} ({inTab.filter(([, s]) => matchesFilter(f, s)).length})
                   </option>
                 ))}
             </select>
           </div>
           {list.length === 0 && <p className="muted">Brak utworów{q || filter !== 'wszystkie' ? ' dla tego filtra' : ' — wczytaj folder z muzyką'}.</p>}
           <ul className="songdb__list">
-            {list.map(([id, s]) => (
+            {list.map(({ id, song: s, kept }) => (
               <li key={id} className={`song-row ${open === id ? 'is-open' : ''}`}>
                 <button type="button" className="song-row__head" onClick={() => setOpen(open === id ? null : id)}>
                   <span className="song-row__name">
@@ -252,6 +215,9 @@ export function SongDatabase({ songs, editions, currentId, scan, urlFor }: Props
                   </span>
                   <SongStatus s={s} reserved={inCurrent.has(id)} />
                 </button>
+                {kept && (
+                  <p className="muted small song-row__kept">Utwór nie pasuje już do filtra — zniknie z listy po zamknięciu.</p>
+                )}
                 {open === id && <SongEditor id={id} s={s} scan={scan} urlFor={urlFor} />}
               </li>
             ))}
@@ -301,7 +267,11 @@ function SongEditor({ id, s, scan, urlFor }: { id: string; s: SongRecord; scan: 
       }
     }
     a.addEventListener('timeupdate', onTime)
-    return () => a.removeEventListener('timeupdate', onTime)
+    return () => {
+      a.removeEventListener('timeupdate', onTime)
+      // Zamknięcie utworu (albo zmiana zakładki / filtra) zawsze zatrzymuje odsłuch.
+      a.pause()
+    }
   }, [audioUrl])
 
   const save = async (patch: Partial<Record<keyof SongRecord, unknown>>) => {
