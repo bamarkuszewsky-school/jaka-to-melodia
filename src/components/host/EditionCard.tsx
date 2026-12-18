@@ -23,10 +23,20 @@ import {
 } from '../../lib/library/library'
 import { saveStationNames, type StationNames } from '../../lib/stations'
 import type { Redraw } from './RoundControl'
+import type { RememberedFolder } from '../../lib/library/useLibraryFolder'
+
+/** Zapamiętywanie folderu (Chrome / Edge). */
+export interface FolderControls {
+  canRemember: boolean
+  pick: () => Promise<ScanResult<File> | null>
+  remembered: RememberedFolder | null
+  reading: boolean
+}
 
 interface Props {
   scan: ScanResult<File> | null
   onFolder: (files: FileList) => ScanResult<File>
+  folder?: FolderControls
   songs: Songs | undefined
   editions: Record<string, EditionRecord> | undefined
   currentId: string | null | undefined
@@ -42,7 +52,7 @@ interface Props {
 type Confirm = 'round' | 'edition' | 'cancel' | null
 
 /** Folder z muzyką, losowanie nowej edycji, „Zakończ rundę” i „Zakończ edycję”. */
-export function EditionCard({ scan, onFolder, songs, editions, currentId, game, names, edition, season, seasonId, onRedraw }: Props) {
+export function EditionCard({ scan, onFolder, folder, songs, editions, currentId, game, names, edition, season, seasonId, onRedraw }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [error, setError] = useState<string | null>(null)
   const [info, setInfo] = useState<string | null>(null)
@@ -77,17 +87,48 @@ export function EditionCard({ scan, onFolder, songs, editions, currentId, game, 
     }
   }
 
+  const checkScan = (s: ScanResult<File> | null) => {
+    if (!s) return
+    if (s.songs.size === 0) {
+      setError('W tym folderze nie ma podfolderów RUNDA 1, RUNDA 2, RUNDA 3, FINAŁ z plikami.')
+      return
+    }
+    setError(null)
+    setInfo(null)
+  }
+
   const onChange = (e: ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files
     if (!files?.length) return
     const s = onFolder(files)
     e.target.value = ''
-    if (s.songs.size === 0) {
-      setError('W tym folderze nie ma podfolderów RUNDA 1, RUNDA 2, RUNDA 3, FINAŁ z plikami.')
-      return
-    }
-    setInfo(null)
+    checkScan(s)
   }
+
+  const chooseFolder = async () => {
+    // Chrome / Edge: okno, które zapamiętuje folder. Inne przeglądarki: zwykły wybór plików.
+    if (!folder?.canRemember) return inputRef.current?.click()
+    try {
+      checkScan(await folder.pick())
+    } catch (e) {
+      console.error(e)
+      inputRef.current?.click()
+    }
+  }
+
+  const restoreFolder = async () => {
+    if (!folder?.remembered) return
+    try {
+      const s = await folder.remembered.restore()
+      if (!s) setError('Przeglądarka nie dała dostępu do folderu — wybierz go jeszcze raz.')
+      else checkScan(s)
+    } catch (e) {
+      console.error(e)
+      setError('Nie udało się otworzyć zapamiętanego folderu (może został przeniesiony) — wybierz go jeszcze raz.')
+    }
+  }
+
+  const reading = folder?.reading ?? false
 
   const stats = LIB_ROUNDS.map((r) => {
     const list = Object.values(songs ?? {}).filter((s) => s.runda === r && !s.brak)
@@ -147,14 +188,28 @@ export function EditionCard({ scan, onFolder, songs, editions, currentId, game, 
         <div>
           <h2 className="card__title">Edycja{current ? ` · ${current.nazwa}` : ''}</h2>
           <p className="muted">
-            {scan
-              ? `Folder z muzyką wczytany: ${scan.songs.size} utworów${scan.intro ? ', czołówka jest' : ', bez czołówki'}.`
-              : 'Wybierz folder z muzyką (podfoldery RUNDA 1, RUNDA 2, RUNDA 3, FINAŁ).'}
+            {reading
+              ? 'Wczytuję folder z muzyką…'
+              : scan
+                ? `Folder z muzyką wczytany: ${scan.songs.size} utworów${scan.intro ? ', czołówka jest' : ', bez czołówki'}.`
+                : folder?.remembered
+                  ? `Zapamiętany folder: „${folder.remembered.name}”. Kliknij, żeby go wczytać.`
+                  : 'Wybierz folder z muzyką (podfoldery RUNDA 1, RUNDA 2, RUNDA 3, FINAŁ).'}
           </p>
         </div>
         <div className="card__actions">
-          <button type="button" className={`btn ${scan ? 'btn--ghost' : 'btn--primary'}`} onClick={() => inputRef.current?.click()} disabled={busy}>
-            {scan ? 'Wczytaj folder ponownie' : 'Wybierz folder z muzyką'}
+          {folder?.remembered && !scan && (
+            <button type="button" className="btn btn--primary" onClick={restoreFolder} disabled={busy || reading}>
+              Wczytaj „{folder.remembered.name}”
+            </button>
+          )}
+          <button
+            type="button"
+            className={`btn ${scan || folder?.remembered ? 'btn--ghost' : 'btn--primary'}`}
+            onClick={chooseFolder}
+            disabled={busy || reading}
+          >
+            {scan ? 'Wczytaj folder ponownie' : folder?.remembered ? 'Wybierz inny folder' : 'Wybierz folder z muzyką'}
           </button>
           <input ref={inputRef} type="file" multiple hidden onChange={onChange} />
         </div>

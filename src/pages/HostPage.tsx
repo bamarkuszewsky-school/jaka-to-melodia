@@ -67,7 +67,7 @@ export function HostPage() {
     }
   }
 
-  const { scan, load, urlFor } = useLibraryFolder()
+  const { scan, load, urlFor, canRemember, pick, remembered, reading } = useLibraryFolder()
   const songs = useSongs()
   const editions = useEditions()
   const currentId = useCurrentEditionId()
@@ -181,6 +181,7 @@ export function HostPage() {
         <EditionCard
           scan={scan}
           onFolder={load}
+          folder={{ canRemember, pick, remembered, reading }}
           songs={songs}
           editions={editions}
           currentId={currentId}

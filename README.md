@@ -110,7 +110,7 @@ Nazwa pliku to **„Tytuł - Wykonawca”**. Utwory mogą być całe — start f
 **Zastąp bazę z CSV** — cała baza dokładnie taka jak w pliku (puste komórki czyszczą pole, utwory spoza pliku znikają; pliki, nuty i historia zagrań zostają). Przed zapisem pokazuje podsumowanie do potwierdzenia.
 6. **Ranking** — wszystkie klasy z zakończonych edycji; przyciski **Pokaż na tablicy** i **Pokaż na live**. Edycję testową usuniesz w Baza utworów → Edycje.
 
-Po odświeżeniu strony folder trzeba wybrać ponownie — edycja, punkty i stan gry zostają w bazie.
+W Chrome i Edge przeglądarka zapamiętuje folder: po odświeżeniu wczytuje się sam albo po kliknięciu „Wczytaj „…”” (przeglądarka może zapytać o zgodę — warto wybrać „Zezwalaj przy każdej wizycie”). W Safari i Firefoksie folder trzeba wybrać ponownie. Edycja, punkty i stan gry zawsze zostają w bazie.
 
 ## Sezon i drabinka (zakładka „Drabinka”)
 
